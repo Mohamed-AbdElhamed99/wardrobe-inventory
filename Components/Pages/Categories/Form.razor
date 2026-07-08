@@ -1,0 +1,58 @@
+﻿@page "/categories/create"
+@page "/categories/{id:int}/edit"
+
+@inject ICategoriesService CategoriesService
+@inject NavigationManager Navigation
+
+<EditForm Model="@category" OnValidSubmit="HandleValidSubmit" FormName="CreateCategory">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label for="name" class="form-label">Name</label>
+        <InputText @bind-Value="category.Name" class="form-control" id="name" />
+    </div>
+
+    <div class="form-group">
+        <label for="display-order" class="form-label">Display Order</label>
+        <InputNumber @bind-Value="category.DisplayOrder" class="form-control" id="display-order" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private Category category { get; set; } = new();
+
+    private bool IsEdit => Id.HasValue;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+        {
+            var existing = CategoriesService.GetById(Id!.Value);
+            if (existing != null)
+            {
+                category = existing;
+            }
+        }
+    }
+
+    private void HandleValidSubmit()
+    {
+        if (IsEdit)
+        {
+            CategoriesService.Update(Id!.Value, category);
+        }
+        else
+        {
+            CategoriesService.Create(category);
+        }
+
+        Navigation.NavigateTo("/categories");
+    }
+}

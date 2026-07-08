@@ -1,0 +1,19 @@
+﻿@using System.Net.Http
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@using WardrobeInventory
+@using WardrobeInventory.Components
+@using WardrobeInventory.Components.Layout
+@using WardrobeInventory.Contracts;
+@using WardrobeInventory.Models;
+@using WardrobeInventory.Components.Shared.Forms;
+@inject ICategoriesService CategoriesService;
+@using System.Linq.Expressions;
+@inject NavigationManager Navigation;
+@inject IClothesService ClothesService;
+@inject IOutfitLogService OutfitLogService;

@@ -1,0 +1,61 @@
+<div class="modal fade show" style="display:block; background:rgba(0,0,0,0.5);" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Generate Today's Outfit</h5>
+                <button type="button" class="btn-close" @onclick="CloseDialog"></button>
+            </div>
+            <div class="modal-body m-auto">
+                <div class="d-flex flex-column">
+                    @foreach (var category in Categories)
+                    {
+                        if (RecommendedByCategory.TryGetValue(category.Name, out var clothes))
+                        {
+                            <div>
+                                @clothes.Name @clothes.Brand @clothes.Color
+                                <img width="250" height="250" src="@(clothes.ImagePath ?? "/images/placeholder.png")"
+                            alt="@category.Name">
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" @onclick="CloseDialog">Cancel</button>
+                <button class="btn btn-primary" @onclick="GenerateOutfit">Generate Outfit</button>
+                @if (IsGeneratedOutfit)
+                {
+                    <button class="btn btn-success" @onclick="PickToDayOutfit">Pick this outfit for today</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code
+{
+    [Parameter] public EventCallback CloseDialog { get; set; }
+    private Dictionary<string, Clothes> RecommendedByCategory { get; set; } = new();
+    private List<Category> Categories { get; set; } = new();
+    private bool IsGeneratedOutfit = false;
+    private async Task GenerateOutfit()
+    {
+        RecommendedByCategory.Clear();
+        Categories = CategoriesService.List(); // already ordered by DisplayOrder
+
+        foreach (var item in Categories)
+        {
+            var clothes = await ClothesService.GetRandomByCategoryIdAsync(item.Id);
+            if (clothes != null)
+            {
+                RecommendedByCategory[item.Name] = clothes;
+            }
+        }
+        IsGeneratedOutfit = true;
+    }
+    private async Task PickToDayOutfit()
+    {
+        await OutfitLogService.CreateTodayOutfitLogAsync(RecommendedByCategory);
+        await CloseDialog.InvokeAsync();
+    }
+}

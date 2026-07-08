@@ -1,0 +1,29 @@
+
+
+<div class="mb-3">
+    <div class="row g-3 align-items-center">
+        <div class="col-1">
+            <label for="@InputId" class="col-form-label">@Label</label>
+        </div>
+        <div class="col-8">
+            <InputText type="@InputType" id="@InputId" class="form-control" Value="@Value" ValueChanged="@ValueChanged"
+                ValueExpression="@ValueExpression" />
+        </div>
+        <div class="col-3">
+            <span id="passwordHelpInline" class="form-text">
+                <ValidationMessage For="@ValueExpression" class="text-danger" />
+            </span>
+        </div>
+    </div>
+</div>
+
+
+@code
+{
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string InputType { get; set; } = string.Empty;
+    [Parameter] public string InputId { get; set; } = string.Empty;
+    [Parameter] public string Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string>> ValueExpression { get; set; }
+}

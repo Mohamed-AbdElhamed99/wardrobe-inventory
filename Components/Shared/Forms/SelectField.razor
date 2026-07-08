@@ -1,0 +1,35 @@
+@typeparam TValue
+@typeparam TItem
+
+<div class="mb-3">
+    <div class="row g-3 align-items-center">
+        <div class="col-1">
+            <label for="@InputId" class="col-form-label">@Label</label>
+        </div>
+        <div class="col-8">
+            <InputSelect Value="@Value" class="form-control" id="@InputId" ValueChanged="@ValueChanged"
+                ValueExpression="@ValueExpression">
+                @foreach (var item in Items)
+                {
+                    <option value="@GetId(item)">@GetLabel(item)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-3">
+            <span id="passwordHelpInline" class="form-text">
+                <ValidationMessage For="@ValueExpression" class="text-danger" />
+            </span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string InputId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public List<TItem> Items { get; set; } = new();
+    [Parameter, EditorRequired] public Func<TItem, object> GetId { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem, string> GetLabel { get; set; } = null!;
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public Expression<Func<TValue>> ValueExpression { get; set; } = null!;
+}

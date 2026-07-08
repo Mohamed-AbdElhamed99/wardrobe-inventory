@@ -1,0 +1,112 @@
+﻿@page "/clothes/create"
+@page "/clothes/{id:int}/edit"
+
+<EditForm Model="@Clothes" OnValidSubmit="HandleValidSubmit" FormName="ClothesForm">
+    <DataAnnotationsValidator />
+
+
+    <div class="container">
+        <div class="row">
+            <div class="col">
+                <legend class="mb-4">Clothes Form</legend>
+            </div>
+        </div>
+
+        <InputField InputType="Text" Label="Name" InputId="Name" @bind-Value="Clothes.Name" />
+
+        <InputField InputType="Text" Label="Color" InputId="Color" @bind-Value="Clothes.Color" />
+
+        <InputField InputType="Text" Label="Brand" InputId="Brand" @bind-Value="Clothes.Brand" />
+
+        <SelectField TValue="int" TItem="Category" Label="Category" InputId="CategoryId" Items="@Categories"
+            GetId="@(c => c.Id)" GetLabel="@(c => c.Name)" @bind-Value="Clothes.CategoryId" />
+
+        <div class="mb-3">
+            <div class="row">
+                <div class="col">
+                    <label for="image" class="form-label">Image</label>
+                    <InputFile OnChange="HandleImageSelected" class="form-control" accept=".jpg,.jpeg,.png"
+                        id="image" />
+
+                    @if (!string.IsNullOrEmpty(imagePreviewUrl))
+                    {
+                        <img src="@imagePreviewUrl" style="max-width:200px;" class="mb-3" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </div>
+</EditForm>
+
+
+@code {
+
+    [SupplyParameterFromForm] private Clothes Clothes { get; set; } = new();
+    [Parameter] public int? Id { get; set; }
+    private List<Category> Categories;
+    private IBrowserFile? selectedImage;
+    private string? imagePreviewUrl;
+    private bool IsEdit => Id.HasValue;
+
+    protected override void OnInitialized()
+    {
+        Categories = CategoriesService.List();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsEdit)
+        {
+            var ExistingClothes = await ClothesService.GetByIdAsync(Id!.Value);
+            if (ExistingClothes != null) Clothes = ExistingClothes;
+            imagePreviewUrl = Clothes.ImagePath;
+        }
+    }
+
+    private async Task HandleImageSelected(InputFileChangeEventArgs e)
+    {
+        selectedImage = e.File;
+
+        var buffer = new byte[selectedImage.Size];
+        using var stream = selectedImage.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+        await stream.ReadExactlyAsync(buffer); // keeps reading until buffer is completely full
+
+        imagePreviewUrl = $"data:{selectedImage.ContentType};base64,{Convert.ToBase64String(buffer)}";
+        StateHasChanged();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (selectedImage != null)
+        {
+            // 1. make a unique filename so two uploads never overwrite each other
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(selectedImage.Name)}";
+
+            // 2. decide where it lives on disk
+            var uploadsFolder = Path.Combine("wwwroot", "uploads", "clothes");
+            Directory.CreateDirectory(uploadsFolder); // creates folder if it doesn't exist yet
+
+            var fullPath = Path.Combine(uploadsFolder, fileName);
+
+            // 3. actually write the bytes to disk
+            await using var stream = new FileStream(fullPath, FileMode.Create);
+            await selectedImage.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(stream);
+
+            // 4. store the *public* path (not the disk path) on the model
+            Clothes.ImagePath = $"/uploads/clothes/{fileName}";
+        }
+
+        if (IsEdit)
+        {
+            await ClothesService.UpdateAsync(Id!.Value, Clothes);
+        }
+        else
+        {
+            await ClothesService.CreateAsync(Clothes);
+        }
+
+        Navigation.NavigateTo("/clothes");
+    }
+}
